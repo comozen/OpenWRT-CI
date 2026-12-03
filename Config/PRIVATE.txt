@@ -30,5 +30,12 @@ CONFIG_PACKAGE_kmod-nfnetlink-queue=y
 CONFIG_PACKAGE_kmod-nf-conntrack=y
 CONFIG_PACKAGE_v2ray-geoip=y
 CONFIG_PACKAGE_v2ray-geosite=y
-# luci-lib-daeuniverse 依赖 flock
-CONFIG_PACKAGE_flock=y
+
+# honk 用 kenzok8 那套（非官方 daeuniverse 包），多出来的用户态依赖
+# 缺任何一个，首次开机 apk add --no-network 都会整体失败
+CONFIG_PACKAGE_ip-full=y
+CONFIG_PACKAGE_sqlite3-cli=y
+CONFIG_PACKAGE_usign=y
+CONFIG_PACKAGE_coreutils-stat=y
+CONFIG_PACKAGE_curl=y
+CONFIG_PACKAGE_ucode-mod-socket=y

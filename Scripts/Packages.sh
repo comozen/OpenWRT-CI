@@ -95,22 +95,37 @@ UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 #个人自定义文件包（apk 密钥、仓库地址、uci-defaults 等）
 UPDATE_PACKAGE "owrt-como" "comozen/owrt-como" "main"
 
-# owrt-como：构建时从 daeuniverse 仓库拉取最新 honk 相关 apk
-# 下载失败时保留仓库里已有的 apk，不影响构建
+# owrt-como：构建时从 kenzok8（dllkids）honk 子源拉取最新 apk
+# 清单 manifest-honk.txt 给出文件名与 SHA256，逐个校验
+# 下载 / 校验失败时保留仓库里已有的 apk，不影响构建
 OWRT_COMO_APK_DIR="./package/owrt-como/files/usr/share/owrt-como/apk"
-OWRT_COMO_APK_BASE="https://openwrt.daeuniverse.org/25.12/packages/aarch64_cortex-a53"
+OWRT_COMO_APK_BASE="https://down.dllkids.xyz/openwrt-feed/honk/25.12/aarch64_cortex-a53"
 if [ -d "$OWRT_COMO_APK_DIR" ]; then
 	tmp_apk_dir=$(mktemp -d)
 	apk_ok=1
-	for pkg in honk luci-app-honk luci-lib-daeuniverse luci-i18n-daeuniverse-zh-cn vmlinux-btf-builtin; do
-		file=$(curl -fsSL "$OWRT_COMO_APK_BASE/" 2>/dev/null |
-			grep -oE "\"${pkg}-[^\"]+\.apk\"" | tr -d '"' | sort -V | tail -1)
-		if [ -n "$file" ]; then
-			echo "Downloading $file"
-			curl -fsSL -o "$tmp_apk_dir/$file" "$OWRT_COMO_APK_BASE/$file" || apk_ok=0
-		else
-			echo "WARNING: $pkg not found in daeuniverse repo"
+	manifest=$(curl -fsSL "$OWRT_COMO_APK_BASE/manifest-honk.txt" 2>/dev/null) || {
+		echo "WARNING: manifest-honk.txt unavailable, keeping bundled versions"
+		apk_ok=0
+	}
+	for pkg in honk luci-app-honk; do
+		[ "$apk_ok" = 1 ] || break
+		file=$(printf '%s\n' "$manifest" | sed -n "s/^${pkg}=//p" | head -1)
+		want=$(printf '%s\n' "$manifest" | sed -n "s/^${pkg}_sha256=//p" | head -1)
+		if [ -z "$file" ] || [ -z "$want" ]; then
+			echo "WARNING: $pkg missing from manifest"
 			apk_ok=0
+			break
+		fi
+		echo "Downloading $file"
+		if ! curl -fsSL -o "$tmp_apk_dir/$file" "$OWRT_COMO_APK_BASE/$file"; then
+			apk_ok=0
+			break
+		fi
+		got=$(sha256sum "$tmp_apk_dir/$file" | cut -d ' ' -f1)
+		if [ "$got" != "$want" ]; then
+			echo "WARNING: $file sha256 mismatch ($got != $want)"
+			apk_ok=0
+			break
 		fi
 	done
 	if [ "$apk_ok" = 1 ]; then
@@ -119,7 +134,7 @@ if [ -d "$OWRT_COMO_APK_DIR" ]; then
 		echo "Bundled honk apks refreshed:"
 		ls -l "$OWRT_COMO_APK_DIR"
 	else
-		echo "WARNING: failed to fetch latest honk apks, keeping bundled versions"
+		echo "WARNING: failed to refresh honk apks, keeping bundled versions"
 	fi
 	rm -rf "$tmp_apk_dir"
 fi
