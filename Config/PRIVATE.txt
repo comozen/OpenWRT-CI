@@ -9,8 +9,9 @@
 # 插件：关闭上游默认开启项
 CONFIG_PACKAGE_luci-app-homeproxy=n
 CONFIG_PACKAGE_luci-app-gecoosac=n
-CONFIG_PACKAGE_luci-app-partexp=n
 CONFIG_PACKAGE_luci-app-wolultra=n
+# 注：上游已删除 luci-app-partexp，对应的 =n 覆盖一并去掉；
+#     mini-diskmanager 在上游改名为 luci-app-diskmanager，默认开启
 
 # 插件：额外增加
 CONFIG_PACKAGE_luci-app-sfp-info=y
