@@ -93,6 +93,16 @@ UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 #个人自定义文件包（apk 密钥、仓库地址、uci-defaults 等）
 UPDATE_PACKAGE "owrt-como" "comozen/owrt-como" "main"
 
+# owrt-como：把实际克隆到的提交写进 build-info，方便在设备上核对固件版本
+# 设备上查看：cat /usr/share/owrt-como/build-info
+if [ -d ./package/owrt-como ]; then
+	owrt_como_info=$(git -C ./package/owrt-como log -1 --format='%h %ci' 2>/dev/null || true)
+	[ -n "$owrt_como_info" ] || owrt_como_info="unknown $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	mkdir -p ./package/owrt-como/files/usr/share/owrt-como
+	printf '%s\n' "$owrt_como_info" > ./package/owrt-como/files/usr/share/owrt-como/build-info
+	echo "owrt-como build-info: $owrt_como_info"
+fi
+
 # owrt-como：构建时从 kenzok8（dllkids）honk 子源拉取最新 apk
 # 清单 manifest-honk.txt 给出文件名与 SHA256，逐个校验
 # 下载 / 校验失败时保留仓库里已有的 apk，不影响构建
