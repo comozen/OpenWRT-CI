@@ -90,6 +90,20 @@ UPDATE_PACKAGE "mt5700m" "LianXia233/luci-app-mt5700m" "main"
 UPDATE_PACKAGE "netmonitor" "LianXia233/luci-app-netmonitor" "main"
 UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 
+# honk 套装（honk + luci-app-honk）：两个包目录都在 openwrt-honk 仓库根下
+# honk 的 Makefile 会从上游 release 拉 honk-core 预编译归档，luci-app-honk 拉 doona
+UPDATE_PACKAGE "honk" "kenzok8/openwrt-honk" "main" "pkg" "honk luci-app-honk"
+
+# HonkLoom：OpenWrt 包位于 deploy/openwrt，仓库没有顶层同名目录，
+# 不能用 UPDATE_PACKAGE 的 pkg 模式。v0.4.0 起 Makefile 用 golang-package.mk 从源码编译。
+rm -rf ./package/honkloom /tmp/honkloom-repo
+if git clone --depth=1 --single-branch --branch main https://github.com/kenzok8/HonkLoom.git /tmp/honkloom-repo; then
+	if [ -f /tmp/honkloom-repo/deploy/openwrt/Makefile ]; then
+		cp -rf /tmp/honkloom-repo/deploy/openwrt ./package/honkloom
+	fi
+fi
+rm -rf /tmp/honkloom-repo
+
 #个人自定义文件包（apk 密钥、仓库地址、uci-defaults 等）
 UPDATE_PACKAGE "owrt-como" "comozen/owrt-como" "main"
 
@@ -101,50 +115,6 @@ if [ -d ./package/owrt-como ]; then
 	mkdir -p ./package/owrt-como/files/usr/share/owrt-como
 	printf '%s\n' "$owrt_como_info" > ./package/owrt-como/files/usr/share/owrt-como/build-info
 	echo "owrt-como build-info: $owrt_como_info"
-fi
-
-# owrt-como：构建时从 kenzok8（dllkids）honk 子源拉取最新 apk
-# 清单 manifest-honk.txt 给出文件名与 SHA256，逐个校验
-# 下载 / 校验失败时保留仓库里已有的 apk，不影响构建
-OWRT_COMO_APK_DIR="./package/owrt-como/files/usr/share/owrt-como/apk"
-OWRT_COMO_APK_BASE="https://down.dllkids.xyz/openwrt-feed/honk/25.12/aarch64_cortex-a53"
-if [ -d "$OWRT_COMO_APK_DIR" ]; then
-	tmp_apk_dir=$(mktemp -d)
-	apk_ok=1
-	manifest=$(curl -fsSL "$OWRT_COMO_APK_BASE/manifest-honk.txt" 2>/dev/null) || {
-		echo "WARNING: manifest-honk.txt unavailable, keeping bundled versions"
-		apk_ok=0
-	}
-	for pkg in honk luci-app-honk; do
-		[ "$apk_ok" = 1 ] || break
-		file=$(printf '%s\n' "$manifest" | sed -n "s/^${pkg}=//p" | head -1)
-		want=$(printf '%s\n' "$manifest" | sed -n "s/^${pkg}_sha256=//p" | head -1)
-		if [ -z "$file" ] || [ -z "$want" ]; then
-			echo "WARNING: $pkg missing from manifest"
-			apk_ok=0
-			break
-		fi
-		echo "Downloading $file"
-		if ! curl -fsSL -o "$tmp_apk_dir/$file" "$OWRT_COMO_APK_BASE/$file"; then
-			apk_ok=0
-			break
-		fi
-		got=$(sha256sum "$tmp_apk_dir/$file" | cut -d ' ' -f1)
-		if [ "$got" != "$want" ]; then
-			echo "WARNING: $file sha256 mismatch ($got != $want)"
-			apk_ok=0
-			break
-		fi
-	done
-	if [ "$apk_ok" = 1 ]; then
-		rm -f "$OWRT_COMO_APK_DIR"/*.apk
-		mv "$tmp_apk_dir"/*.apk "$OWRT_COMO_APK_DIR"/
-		echo "Bundled honk apks refreshed:"
-		ls -l "$OWRT_COMO_APK_DIR"
-	else
-		echo "WARNING: failed to refresh honk apks, keeping bundled versions"
-	fi
-	rm -rf "$tmp_apk_dir"
 fi
 
 #更新软件包版本
