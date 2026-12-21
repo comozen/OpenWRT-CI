@@ -104,6 +104,17 @@ if git clone --depth=1 --single-branch --branch main https://github.com/kenzok8/
 fi
 rm -rf /tmp/honkloom-repo
 
+# MaoFan 主题与家庭网络仪表盘：四个包目录都在仓库的 packages/ 下。
+# 仓库目录名 luci-theme-maofan 与包目录同名，不能用 UPDATE_PACKAGE 的 pkg 模式
+# （复制会落进克隆目录，随后 rm -rf $REPO_PATH 把主题包一起删掉），单独克隆后拷贝。
+rm -rf ./package/luci-theme-maofan ./package/luci-app-maofan ./package/maofan-data ./package/maofan-stun /tmp/maofan-repo
+if git clone --depth=1 --single-branch --branch main https://github.com/huladabang/luci-theme-maofan.git /tmp/maofan-repo; then
+	for MAOFAN_PKG in luci-theme-maofan luci-app-maofan maofan-data maofan-stun; do
+		cp -rf "/tmp/maofan-repo/packages/$MAOFAN_PKG" "./package/$MAOFAN_PKG"
+	done
+fi
+rm -rf /tmp/maofan-repo
+
 #个人自定义文件包（apk 密钥、仓库地址、uci-defaults 等）
 UPDATE_PACKAGE "owrt-como" "comozen/owrt-como" "main"
 
