@@ -13,6 +13,7 @@ CONFIG_PACKAGE_luci-app-wolultra=n
 
 # 插件：额外增加
 CONFIG_PACKAGE_luci-app-sfp-info=y
+CONFIG_PACKAGE_nlbwmon=y
 
 # 个人自定义文件包（apk key / 仓库地址 / 其它随固件文件）
 CONFIG_PACKAGE_owrt-como=y
@@ -44,11 +45,3 @@ CONFIG_PACKAGE_usign=y
 CONFIG_PACKAGE_coreutils-stat=y
 CONFIG_PACKAGE_curl=y
 CONFIG_PACKAGE_ucode-mod-socket=y
-
-# MaoFan 主题与家庭网络仪表盘：packages/ 由 Scripts/Packages.sh 克隆进 ./package
-# 默认主题仍是 WRT_THEME（vantage）；装好后可在 LuCI「系统 → 语言和样式」切换
-CONFIG_PACKAGE_luci-theme-maofan=y
-CONFIG_PACKAGE_luci-app-maofan=y
-CONFIG_PACKAGE_maofan-data=y
-CONFIG_PACKAGE_maofan-stun=y
-CONFIG_PACKAGE_nlbwmon=y
