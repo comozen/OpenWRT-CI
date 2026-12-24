@@ -90,20 +90,6 @@ UPDATE_PACKAGE "mt5700m" "LianXia233/luci-app-mt5700m" "main"
 UPDATE_PACKAGE "netmonitor" "LianXia233/luci-app-netmonitor" "main"
 UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 
-# honk 套装（honk + luci-app-honk）：两个包目录都在 openwrt-honk 仓库根下
-# honk 的 Makefile 会从上游 release 拉 honk-core 预编译归档，luci-app-honk 拉 doona
-UPDATE_PACKAGE "honk" "kenzok8/openwrt-honk" "main" "pkg" "honk luci-app-honk"
-
-# HonkLoom：OpenWrt 包位于 deploy/openwrt，仓库没有顶层同名目录，
-# 不能用 UPDATE_PACKAGE 的 pkg 模式。v0.4.0 起 Makefile 用 golang-package.mk 从源码编译。
-rm -rf ./package/honkloom /tmp/honkloom-repo
-if git clone --depth=1 --single-branch --branch main https://github.com/kenzok8/HonkLoom.git /tmp/honkloom-repo; then
-	if [ -f /tmp/honkloom-repo/deploy/openwrt/Makefile ]; then
-		cp -rf /tmp/honkloom-repo/deploy/openwrt ./package/honkloom
-	fi
-fi
-rm -rf /tmp/honkloom-repo
-
 #个人自定义文件包（apk 密钥、仓库地址、uci-defaults 等）
 UPDATE_PACKAGE "owrt-como" "comozen/owrt-como" "main"
 
